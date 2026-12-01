@@ -1392,3 +1392,34 @@ body.can-pick * {
 .marquee {
   opacity: 0.28;
 }
+
+/* ───────── tooltip de nodos del diagrama ───────── */
+.node-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  max-width: 260px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(10, 11, 26, 0.92);
+  border: 1px solid rgba(157, 140, 255, 0.45);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  font-size: 0.85rem;
+}
+.node-tip b {
+  display: block;
+  font-family: var(--display);
+  font-size: 1rem;
+}
+.node-tip span {
+  font: 500 0.7rem var(--mono);
+  color: #9d8cff;
+}
+.node-tip p {
+  margin-top: 6px;
+  color: var(--muted);
+  text-shadow: none;
+}

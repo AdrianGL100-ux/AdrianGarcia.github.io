@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { createStudio } from './scene-studio.js';
+import { createGraph } from './scene-graph.js';
 import { initTerminal, createDialog, bindWorld } from './interactive.js';
 import { profile, experience, education, projects, skills, languages } from './data.js';
 
@@ -443,13 +443,36 @@ function loader() {
   });
 }
 
+// tooltip al pasar el ratón por un nodo del diagrama
+function initNodeHover() {
+  if (!scene || mobile) return;
+  const tip = document.createElement('div');
+  tip.className = 'node-tip';
+  tip.hidden = true;
+  document.body.appendChild(tip);
+  const UI = 'a, button, input, p, h1, h2, h3, li, .glass, .project, .term, .dialog, .chips, .stat, .label, .marquee, .hero-role, .nav, .contact-links, .pixel-buddy, .world';
+  let last = 0;
+  window.addEventListener('pointermove', (e) => {
+    const now = performance.now();
+    if (now - last < 60) return;
+    last = now;
+    const overUI = e.target instanceof Element && e.target.closest(UI);
+    const n = overUI || document.documentElement.classList.contains('term-open') ? scene.hover(null) : scene.hover(e.clientX, e.clientY);
+    if (n) {
+      tip.hidden = false;
+      tip.innerHTML = `<b>${n.name}</b><span>${n.tech}</span><p>${n.desc}</p>`;
+      tip.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 18}px)`;
+    } else tip.hidden = true;
+  });
+}
+
 // ───────────── arranque ─────────────
 render();
 clock();
 
 let scene = null;
 try {
-  scene = createStudio(document.getElementById('webgl'), { mobile, reducedMotion });
+  scene = createGraph(document.getElementById('webgl'), { mobile, reducedMotion });
 } catch (err) {
   console.warn('WebGL no disponible, se muestra sin escena 3D', err);
   document.body.classList.add('no-webgl');
@@ -468,6 +491,7 @@ document.fonts.ready.then(async () => {
   );
   document.querySelectorAll('[data-open-term]').forEach((b) => b.addEventListener('click', () => terminal.open()));
   initInteractions();
+  initNodeHover();
   await loader();
   heroIntro();
   ScrollTrigger.refresh();
