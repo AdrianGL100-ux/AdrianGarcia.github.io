@@ -24,7 +24,9 @@ function buildFS() {
       profile.location,
       '',
       '== EXPERIENCIA ==',
-      ...experience.flatMap((e) => [`* ${clean(e.role)} @ ${clean(e.company)} (${clean(e.period)})`, `  ${clean(e.description)}`]),
+      ...(experience.length
+        ? experience.flatMap((e) => [`* ${clean(e.role)} @ ${clean(e.company)} (${clean(e.period)})`, `  ${clean(e.description)}`])
+        : ['* Buscando mi primera oportunidad profesional.']),
       '',
       '== FORMACIÓN ==',
       ...education.map((e) => `* ${clean(e.title)} — ${clean(e.center)} (${clean(e.period)})`),

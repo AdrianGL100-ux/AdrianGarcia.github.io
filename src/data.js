@@ -1,6 +1,5 @@
 // ─────────────────────────────────────────────────────────────
 //  CONTENIDO DEL CV — todo el texto de la web sale de aquí.
-//  Lo marcado con [TODO] es de ejemplo y hay que sustituirlo.
 // ─────────────────────────────────────────────────────────────
 
 export const profile = {
@@ -11,37 +10,32 @@ export const profile = {
   location: 'Alicante, España',
   tagline: 'Construyo aplicaciones web, backends y videojuegos. Me gusta que las cosas funcionen bien y se vean mejor.',
   about: [
-    '[TODO] Estudiante de último curso de Ingeniería Informática. Combino desarrollo web full stack con desarrollo de videojuegos en Unity y Godot.',
-    '[TODO] Me interesa la arquitectura de software, las interfaces cuidadas y automatizar todo lo que se repite.',
+    'Soy una persona seria y constante: cuando empiezo algo, lo termino. Estoy en el último curso de Ingeniería Informática y combino el desarrollo backend y web con el desarrollo de videojuegos.',
+    'Me gusta entender cómo funcionan las cosas por dentro, escribir código limpio y trabajar con método. Busco mi primera oportunidad profesional para aportar a un equipo y seguir aprendiendo.',
   ],
   stats: [
-    { value: 4, suffix: 'º', label: 'curso de Ingeniería [TODO]' },
+    { value: 4, suffix: 'º', label: 'curso de Ingeniería Informática' },
     { value: 10, suffix: '+', label: 'proyectos propios' },
     { value: 3, suffix: '', label: 'motores de juego' },
   ],
   links: {
-    email: '', // [TODO] email público
+    email: 'jgeali.adriangl@gmail.com',
     github: 'https://github.com/AdrianGL100-ux',
-    linkedin: '', // [TODO]
-    cv: '', // [TODO] ruta a un PDF en /public, p. ej. 'cv.pdf'
+    linkedin: '',
+    cv: '', // ruta a un PDF en /public, p. ej. 'cv.pdf'
   },
 };
 
-export const experience = [
-  {
-    company: '[TODO] Empresa',
-    role: '[TODO] Puesto',
-    period: '[TODO] 2025 — Actualidad',
-    description: '[TODO] He trabajdo con particulares actualizando sus entornos de trabajos antiguos y desfasados por entornos actuales limpios y seguros.',
-    tags: ['SQL', 'Python','Html'],
-  },
-];
+// Sin experiencia laboral todavía: cuando la haya, añadir entradas
+// { company, role, period, description, tags: [] }
+export const experience = [];
 
 export const education = [
   {
-    center: '[TODO] Universidad',
-    title: '[TODO] Grado en Ingeniería Informática',
-    period: '[TODO] 2022 — 2026',
+    center: 'Último curso',
+    title: 'Grado en Ingeniería Informática',
+    period: 'En curso',
+    description: 'Bases de datos, ingeniería del software, redes, sistemas y desarrollo web. Trabajo de Fin de Grado: Veridia, un JRPG en Unity.',
   },
 ];
 
@@ -105,8 +99,7 @@ export const skills = [
 
 export const languages = [
   { name: 'Español', level: 'Nativo' },
-  { name: 'Inglés', level: '[TODO] B2' },
-  { name: 'Japonés', level: 'En aprendizaje' },
+  { name: 'Inglés', level: 'B2' },
 ];
 
 // ─────────────────────────────────────────────────────────────
@@ -120,9 +113,9 @@ export const npcDialogues = [
   ['Dicen que Adrián hizo un JRPG entero para su TFG...', 'Se llama Veridia. Lo tienes en uno de los portales del mar.'],
   ['Yo antes era un bug.', 'Adrián me arregló y ahora vivo aquí. No se lo cuentes a nadie.'],
   ['¿Buscas a alguien para tu equipo?', 'Baja hasta la hoguera del final y mándale un mensaje.'],
-  ['Habla español, inglés... y está aprendiendo japonés.', 'がんばって！'],
+  ['Habla español nativo e inglés B2.', 'Y escribe commits en los dos.'],
   ['C#, Python, JavaScript, PHP, SQL...', 'Y cuando se aburre, abre Unity o Godot y se hace un juego.'],
-  ['¿Ves las banderas del camino?', 'Cada una es un checkpoint de su trayectoria. Sube por la página para verlas.'],
+  ['¿Ves la bandera del camino?', 'Es un checkpoint de su trayectoria: el último curso de Ingeniería Informática.'],
   ['Shhh... estoy esperando a que compile.', '...', 'Vale, ya compiló. ¿Qué querías?'],
   ['El monitor nunca se apaga.', 'Adrián dice que es un faro: guía a los proyectos perdidos hasta la isla.'],
   ['Si escribes "sudo" en la terminal...', 'Bueno, tú pruébalo.'],
