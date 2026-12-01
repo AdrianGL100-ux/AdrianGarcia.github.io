@@ -190,7 +190,6 @@ function initScroll(scene) {
     lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
     lenis.on('scroll', (e) => {
       ScrollTrigger.update();
-      scene?.setVelocity(e.velocity);
     });
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
@@ -215,39 +214,33 @@ function initScroll(scene) {
     scrollTrigger: { start: 0, end: 'max', scrub: true },
   });
 
-  // estado de la escena 3D por sección: forma, posición y paleta
-  const layouts = mobile
-    ? [
-        { offsetX: 0, offsetY: 0.6, scale: 0.85, opacity: 1 },
-        { offsetX: 0, offsetY: 0, scale: 0.8, opacity: 0.45 },
-        { offsetX: 0, offsetY: 0, scale: 0.9, opacity: 0.4 },
-        { offsetX: 0, offsetY: -1, scale: 0.8, opacity: 0.45 },
-        { offsetX: 0, offsetY: 0, scale: 0.9, opacity: 0.45 },
-        { offsetX: 0, offsetY: 1.4, scale: 0.6, opacity: 0.35 },
-      ]
-    : [
-        { offsetX: 1.9, offsetY: 0.1, scale: 1, opacity: 1 },
-        { offsetX: 2.4, offsetY: 0, scale: 0.95, opacity: 0.85 },
-        { offsetX: -2.6, offsetY: 0, scale: 1, opacity: 0.8 },
-        { offsetX: 0, offsetY: -1.6, scale: 1.1, opacity: 0.55 },
-        { offsetX: 2.6, offsetY: 0, scale: 1, opacity: 0.8 },
-        { offsetX: 0, offsetY: 0.9, scale: 0.85, opacity: 0.55 },
-      ];
-
+  // la cámara del mundo voxel avanza entre paradas según el scroll:
+  // se queda quieta mientras lees una sección y viaja al pasar a la siguiente
   const sections = gsap.utils.toArray('[data-scene]');
+  const updateCamera = () => {
+    const probe = window.scrollY + window.innerHeight * 0.35;
+    let i = 0;
+    while (i < sections.length - 1 && sections[i + 1].offsetTop <= probe) i++;
+    const top = sections[i].offsetTop;
+    const next = i < sections.length - 1 ? sections[i + 1].offsetTop : top + sections[i].offsetHeight;
+    const frac = Math.min(Math.max((probe - top) / Math.max(1, next - top), 0), 1);
+    const travel = frac < 0.55 ? 0 : (frac - 0.55) / 0.45;
+    scene?.setProgress(i + travel * travel * (3 - 2 * travel));
+  };
+  window.addEventListener('scroll', updateCamera, { passive: true });
+  window.addEventListener('resize', updateCamera);
+  updateCamera();
+
   sections.forEach((sec) => {
-    const i = Number(sec.dataset.scene);
     ScrollTrigger.create({
       trigger: sec,
       start: 'top 55%',
       end: 'bottom 55%',
       onToggle: (self) => {
-        if (self.isActive) {
-          scene?.setState({ morph: i, palette: i, ...layouts[i] });
+        if (self.isActive)
           document.querySelectorAll('.nav-links a').forEach((a) =>
             a.classList.toggle('active', a.getAttribute('href') === `#${sec.id}`),
           );
-        }
       },
     });
   });
@@ -370,6 +363,7 @@ function initInteractions() {
     xTo(e.clientX);
     yTo(e.clientY);
   });
+  document.querySelectorAll('.btn-primary').forEach((el) => el.addEventListener('pointerenter', () => scene?.cheer()));
   document.querySelectorAll('a, button, .project').forEach((el) => {
     el.addEventListener('pointerenter', () => cursor.classList.add('hover'));
     el.addEventListener('pointerleave', () => cursor.classList.remove('hover'));
@@ -452,7 +446,12 @@ clock();
 
 let scene = null;
 try {
-  scene = createScene(document.getElementById('webgl'), { mobile, reducedMotion });
+  scene = createScene(document.getElementById('webgl'), {
+    mobile,
+    reducedMotion,
+    flagCount: experience.length + education.length,
+    portalColors: projects.map((p) => p.accent || '#7c5cff'),
+  });
 } catch (err) {
   console.warn('WebGL no disponible, se muestra sin escena 3D', err);
   document.body.classList.add('no-webgl');
@@ -461,9 +460,7 @@ try {
 document.fonts.ready.then(async () => {
   initScroll(scene);
   initInteractions();
-  scene?.setState({ morph: 0, palette: 0, opacity: 0 });
   await loader();
-  scene?.setState({ opacity: 1 });
   heroIntro();
   ScrollTrigger.refresh();
 });

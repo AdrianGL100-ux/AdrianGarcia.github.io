@@ -32,8 +32,8 @@ export const experience = [
     company: '[TODO] Empresa',
     role: '[TODO] Puesto',
     period: '[TODO] 2025 — Actualidad',
-    description: '[TODO] Qué hacías en 1-2 líneas.',
-    tags: ['SQL', 'Python'],
+    description: '[TODO] He trabajdo con particulares actualizando sus entornos de trabajos antiguos y desfasados por entornos actuales limpios y seguros.',
+    tags: ['SQL', 'Python','Html'],
   },
 ];
 
