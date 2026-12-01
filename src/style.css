@@ -1211,3 +1211,184 @@ body.can-pick * {
 [hidden] {
   display: none !important;
 }
+
+/* ───────── easter egg: mundo voxel ───────── */
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: #05060f;
+}
+.world canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.world.can-pick canvas {
+  cursor: pointer;
+}
+.world-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px var(--gutter);
+  color: var(--fg);
+  background: linear-gradient(rgba(5, 6, 15, 0.7), transparent);
+}
+.world-dim {
+  color: var(--muted);
+}
+.world-close,
+.world-nav button {
+  background: rgba(10, 10, 24, 0.6);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+.world-close:hover,
+.world-nav button:hover {
+  border-color: #7cf3ff;
+}
+.world-nav {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.world .npc-bubble {
+  z-index: 2;
+}
+.world .pick-tip {
+  z-index: 3;
+}
+
+/* ───────── Byte, el personaje pixel del contacto ───────── */
+.pixel-buddy {
+  position: absolute;
+  right: calc(var(--gutter) + 10px);
+  bottom: 90px;
+  width: 72px;
+  height: 72px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  animation: buddyIdle 1.2s steps(2) infinite;
+}
+.pb-sprite {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  box-shadow:
+    30px 6px 0 #ffd166,
+    30px 12px 0 #1a1030,
+    18px 18px 0 #1a1030,
+    24px 18px 0 #1a1030,
+    30px 18px 0 #1a1030,
+    36px 18px 0 #1a1030,
+    42px 18px 0 #1a1030,
+    48px 18px 0 #1a1030,
+    12px 24px 0 #1a1030,
+    18px 24px 0 #9d8cff,
+    24px 24px 0 #9d8cff,
+    30px 24px 0 #9d8cff,
+    36px 24px 0 #9d8cff,
+    42px 24px 0 #9d8cff,
+    48px 24px 0 #9d8cff,
+    54px 24px 0 #1a1030,
+    12px 30px 0 #1a1030,
+    18px 30px 0 #9d8cff,
+    24px 30px 0 #7cf3ff,
+    30px 30px 0 #9d8cff,
+    36px 30px 0 #9d8cff,
+    42px 30px 0 #7cf3ff,
+    48px 30px 0 #9d8cff,
+    54px 30px 0 #1a1030,
+    12px 36px 0 #1a1030,
+    18px 36px 0 #9d8cff,
+    24px 36px 0 #9d8cff,
+    30px 36px 0 #9d8cff,
+    36px 36px 0 #9d8cff,
+    42px 36px 0 #9d8cff,
+    48px 36px 0 #9d8cff,
+    54px 36px 0 #1a1030,
+    12px 42px 0 #1a1030,
+    18px 42px 0 #9d8cff,
+    24px 42px 0 #9d8cff,
+    30px 42px 0 #f4f1ff,
+    36px 42px 0 #f4f1ff,
+    42px 42px 0 #9d8cff,
+    48px 42px 0 #9d8cff,
+    54px 42px 0 #1a1030,
+    18px 48px 0 #1a1030,
+    24px 48px 0 #1a1030,
+    30px 48px 0 #1a1030,
+    36px 48px 0 #1a1030,
+    42px 48px 0 #1a1030,
+    48px 48px 0 #1a1030,
+    18px 54px 0 #1a1030,
+    24px 54px 0 #9d8cff,
+    42px 54px 0 #9d8cff,
+    48px 54px 0 #1a1030,
+    18px 60px 0 #1a1030,
+    24px 60px 0 #1a1030,
+    42px 60px 0 #1a1030,
+    48px 60px 0 #1a1030;
+}
+.pb-hint {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #ffd166;
+  color: #1a1030;
+  font-size: 0.62rem;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.pixel-buddy:hover .pb-hint {
+  opacity: 1;
+}
+@keyframes buddyIdle {
+  50% { transform: translateY(-4px); }
+}
+@media (max-width: 900px) {
+  .pixel-buddy {
+    bottom: 110px;
+  }
+}
+
+/* ───────── ajustes versión profesional ───────── */
+.contact {
+  align-items: flex-start;
+  text-align: left;
+  justify-content: center;
+}
+.contact .label {
+  justify-content: flex-start;
+}
+.contact-title {
+  font-size: clamp(44px, 8vw, 140px);
+}
+.contact-links {
+  justify-content: flex-start;
+}
+.marquee {
+  opacity: 0.28;
+}

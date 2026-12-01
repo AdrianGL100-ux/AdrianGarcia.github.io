@@ -1,7 +1,7 @@
 import { profile, experience, education, projects, skills, languages, npcNames, npcDialogues } from './data.js';
 
 // ─────────────────────────────────────────────────────────────
-//  Terminal dentro del monitor + diálogos RPG con los NPCs
+//  Terminal dentro del editor + diálogos RPG + mundo voxel secreto
 // ─────────────────────────────────────────────────────────────
 
 const esc = (s = '') =>
@@ -58,7 +58,7 @@ const BANNER = [
   ' \\_/ \\_/\\__,_|_|  |_|\\__,_|_| |_|    ',
 ];
 
-export function initTerminal({ scene, lenis }) {
+export function initTerminal({ scene, lenis, onPlay }) {
   const fs = buildFS();
   const el = document.createElement('div');
   el.className = 'term';
@@ -108,6 +108,7 @@ export function initTerminal({ scene, lenis }) {
         '  <b>experiencia</b>       trayectoria',
         '  <b>contacto</b>          cómo hablar conmigo',
         '  <b>neofetch</b>          info del sistema',
+        '  <b>jugar</b>             ???',
         '  <b>clear</b>             limpia la pantalla',
         '  <b>exit</b>              volver a la isla  (o Esc)',
         '',
@@ -170,8 +171,11 @@ export function initTerminal({ scene, lenis }) {
       }, 900);
     },
     jugar: () => {
-      scene?.cheer();
-      printText('Los NPCs de la isla están saltando de alegría. Cierra la terminal para verlos.', 't-ok');
+      printText(['Cargando isla.exe ...', '[████████████████████] 100%'], 't-ok');
+      setTimeout(() => {
+        close();
+        onPlay?.();
+      }, 700);
     },
     date: () => printText(new Date().toLocaleString('es-ES')),
     echo: (args) => printText(args.join(' ')),
@@ -267,7 +271,7 @@ export function initTerminal({ scene, lenis }) {
 }
 
 // ───────── diálogos RPG ─────────
-export function initDialogs({ scene, terminal, mobile }) {
+export function createDialog() {
   const box = document.createElement('div');
   box.className = 'dialog';
   box.hidden = true;
@@ -275,19 +279,6 @@ export function initDialogs({ scene, terminal, mobile }) {
   document.body.appendChild(box);
   const nameEl = box.querySelector('.dialog-name');
   const textEl = box.querySelector('.dialog-text');
-
-  const bubble = document.createElement('button');
-  bubble.className = 'npc-bubble';
-  bubble.hidden = true;
-  bubble.setAttribute('aria-label', 'Hablar con el personaje');
-  bubble.textContent = '!';
-  document.body.appendChild(bubble);
-
-  const tip = document.createElement('div');
-  tip.className = 'pick-tip';
-  tip.hidden = true;
-  document.body.appendChild(tip);
-
   let lines = [];
   let idx = 0;
   let typing = null;
@@ -309,11 +300,10 @@ export function initDialogs({ scene, terminal, mobile }) {
       }
     }, 22);
   }
-  function talk(i) {
-    scene?.talk(i);
-    lines = npcDialogues[i % npcDialogues.length];
+  function say(name, ls) {
+    lines = ls;
     idx = 0;
-    nameEl.textContent = npcNames[i % npcNames.length];
+    nameEl.textContent = name;
     box.hidden = false;
     requestAnimationFrame(() => box.classList.add('on'));
     typeLine(lines[0]);
@@ -328,9 +318,9 @@ export function initDialogs({ scene, terminal, mobile }) {
     }
     idx++;
     if (idx < lines.length) typeLine(lines[idx]);
-    else closeDialog();
+    else close();
   }
-  function closeDialog() {
+  function close() {
     box.classList.remove('on');
     setTimeout(() => (box.hidden = true), 200);
   }
@@ -340,37 +330,54 @@ export function initDialogs({ scene, terminal, mobile }) {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       advance();
-    } else if (e.key === 'Escape') closeDialog();
+    } else if (e.key === 'Escape') close();
   });
+  return { say, close, isOpen: () => !box.hidden };
+}
 
-  // ¿el puntero está sobre UI (texto, tarjetas, botones) o sobre el mundo?
-  const UI = 'a, button, input, p, h1, h2, h3, li, .glass, .project, .term, .dialog, .chips, .stat, .label, .marquee, .hero-role, .nav, .contact-links';
-  const overWorld = (e) => !(e.target instanceof Element && e.target.closest(UI));
+// Interacción con el mundo voxel (easter egg): clic en NPCs y bocadillos "!"
+export function bindWorld(world, root, dialog, { mobile }) {
+  const bubble = document.createElement('button');
+  bubble.className = 'npc-bubble';
+  bubble.hidden = true;
+  bubble.setAttribute('aria-label', 'Hablar con el personaje');
+  bubble.textContent = '!';
+  root.appendChild(bubble);
+
+  const tip = document.createElement('div');
+  tip.className = 'pick-tip';
+  tip.hidden = true;
+  root.appendChild(tip);
+
+  const talk = (i) => {
+    world.talk(i);
+    dialog.say(npcNames[i % npcNames.length], npcDialogues[i % npcDialogues.length]);
+  };
+  const onCanvas = (e) => e.target === root || e.target.tagName === 'CANVAS';
 
   let last = 0;
-  window.addEventListener('pointermove', (e) => {
-    if (mobile || terminal?.isOpen()) return;
+  root.addEventListener('pointermove', (e) => {
+    if (mobile) return;
     const now = performance.now();
     if (now - last < 90) return;
     last = now;
-    const hit = overWorld(e) ? scene?.pick(e.clientX, e.clientY) : null;
-    document.body.classList.toggle('can-pick', !!hit);
-    if (hit) {
+    const hit = onCanvas(e) ? world.pick(e.clientX, e.clientY) : null;
+    root.classList.toggle('can-pick', hit?.type === 'npc');
+    if (hit?.type === 'npc') {
       tip.hidden = false;
-      tip.textContent = hit.type === 'monitor' ? '> abrir terminal' : `hablar con ${npcNames[hit.index % npcNames.length]}`;
+      tip.textContent = `hablar con ${npcNames[hit.index % npcNames.length]}`;
       tip.style.transform = `translate(${e.clientX + 18}px, ${e.clientY + 18}px)`;
     } else tip.hidden = true;
   });
-  window.addEventListener('click', (e) => {
-    if (terminal?.isOpen() || !overWorld(e)) return;
-    const hit = scene?.pick(e.clientX, e.clientY);
-    if (!hit) return;
-    tip.hidden = true;
-    if (hit.type === 'monitor') terminal?.open();
-    else talk(hit.index);
+  root.addEventListener('click', (e) => {
+    if (!onCanvas(e)) return;
+    const hit = world.pick(e.clientX, e.clientY);
+    if (hit?.type === 'npc') {
+      tip.hidden = true;
+      talk(hit.index);
+    }
   });
 
-  // bocadillo "!" sobre un NPC visible cada pocos segundos
   let bubbleNpc = -1;
   let bubbleUntil = 0;
   bubble.addEventListener('click', (e) => {
@@ -379,35 +386,28 @@ export function initDialogs({ scene, terminal, mobile }) {
     bubble.hidden = true;
   });
   function loop(t) {
-    if (scene && !terminal?.isOpen()) {
-      if (t > bubbleUntil) {
-        bubble.hidden = true;
-        bubbleNpc = -1;
-        if (t > bubbleUntil + 2500) {
-          const tries = 12;
-          for (let k = 0; k < tries; k++) {
-            const i = Math.floor(Math.random() * scene.npcCount);
-            const p = scene.npcScreenPos(i);
-            if (p?.visible) {
-              bubbleNpc = i;
-              bubbleUntil = t + 4500;
-              break;
-            }
-          }
-          if (bubbleNpc < 0) bubbleUntil = t;
-        }
-      }
-      if (bubbleNpc >= 0) {
-        const p = scene.npcScreenPos(bubbleNpc);
-        if (p?.visible) {
-          bubble.hidden = false;
-          bubble.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
-        } else bubble.hidden = true;
-      }
-    } else bubble.hidden = true;
     requestAnimationFrame(loop);
+    if (root.hidden) return;
+    if (t > bubbleUntil) {
+      bubble.hidden = true;
+      bubbleNpc = -1;
+      if (t > bubbleUntil + 2000) {
+        for (let k = 0; k < 12; k++) {
+          const i = Math.floor(Math.random() * world.npcCount);
+          if (world.npcScreenPos(i)?.visible) {
+            bubbleNpc = i;
+            bubbleUntil = t + 4500;
+            break;
+          }
+        }
+        if (bubbleNpc < 0) bubbleUntil = t;
+      }
+    }
+    if (bubbleNpc >= 0) {
+      const p = world.npcScreenPos(bubbleNpc);
+      bubble.hidden = !p?.visible;
+      if (p?.visible) bubble.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -100%)`;
+    }
   }
   requestAnimationFrame(loop);
-
-  return { talk };
 }

@@ -878,7 +878,12 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   let screenTimer = 0;
   let cheerT = -1;
 
+  let paused = false;
   function tick() {
+    if (paused) {
+      requestAnimationFrame(tick);
+      return;
+    }
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     const k = 1 - Math.pow(0.02, dt);
@@ -1048,6 +1053,10 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
       return { x: ((tmpV.x + 1) / 2) * window.innerWidth, y: ((1 - tmpV.y) / 2) * window.innerHeight, visible };
     },
     npcCount: npcs.length,
+    setPaused(v) {
+      paused = v;
+      if (!v) clock.getDelta();
+    },
     cheer() {
       cheerT = 1.5;
     },

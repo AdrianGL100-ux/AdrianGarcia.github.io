@@ -1,8 +1,8 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { createScene } from './scene.js';
-import { initTerminal, initDialogs } from './interactive.js';
+import { createStudio } from './scene-studio.js';
+import { initTerminal, createDialog, bindWorld } from './interactive.js';
 import { profile, experience, education, projects, skills, languages } from './data.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -65,7 +65,7 @@ function render() {
       <span>${esc(profile.location)}</span>
       <span class="local-time"></span>
     </div>
-    <button class="world-hint mono" data-open-term><span>&gt;_</span> Haz clic en el monitor o en los personajes · <kbd>Ctrl</kbd>+<kbd>K</kbd> abre la terminal</button>
+    <button class="world-hint mono" data-open-term><span>&gt;_</span> Explora mi CV desde la terminal · <kbd>Ctrl</kbd>+<kbd>K</kbd></button>
     <div class="scroll-hint mono" aria-hidden="true"><i></i>scroll</div>
   </section>
 
@@ -178,6 +178,7 @@ function render() {
       ${L.github ? `<a href="${esc(L.github)}" target="_blank" rel="noopener" class="icon-link" data-magnetic aria-label="GitHub">${ICONS.github}</a>` : ''}
       ${L.linkedin ? `<a href="${esc(L.linkedin)}" target="_blank" rel="noopener" class="icon-link" data-magnetic aria-label="LinkedIn">${ICONS.linkedin}</a>` : ''}
     </div>
+    <button class="pixel-buddy" aria-label="Hablar con Byte" title="Hablar con Byte"><span class="pb-sprite"></span><span class="pb-hint mono">¡psst!</span></button>
     <footer class="footer mono">
       <span>© ${new Date().getFullYear()} ${esc(profile.name)}</span>
       <span>Hecho con Three.js + GSAP</span>
@@ -366,7 +367,6 @@ function initInteractions() {
     xTo(e.clientX);
     yTo(e.clientY);
   });
-  document.querySelectorAll('.btn-primary').forEach((el) => el.addEventListener('pointerenter', () => scene?.cheer()));
   document.querySelectorAll('a, button, .project').forEach((el) => {
     el.addEventListener('pointerenter', () => cursor.classList.add('hover'));
     el.addEventListener('pointerleave', () => cursor.classList.remove('hover'));
@@ -449,12 +449,7 @@ clock();
 
 let scene = null;
 try {
-  scene = createScene(document.getElementById('webgl'), {
-    mobile,
-    reducedMotion,
-    flagCount: experience.length + education.length,
-    portalColors: projects.map((p) => p.accent || '#7c5cff'),
-  });
+  scene = createStudio(document.getElementById('webgl'), { mobile, reducedMotion });
 } catch (err) {
   console.warn('WebGL no disponible, se muestra sin escena 3D', err);
   document.body.classList.add('no-webgl');
@@ -462,11 +457,73 @@ try {
 
 document.fonts.ready.then(async () => {
   const lenis = initScroll(scene);
-  const terminal = initTerminal({ scene, lenis });
-  initDialogs({ scene, terminal, mobile });
+  const dialog = createDialog();
+  const terminal = initTerminal({ scene, lenis, onPlay: () => openWorld(lenis, dialog) });
+  document.querySelector('.pixel-buddy')?.addEventListener('click', () =>
+    dialog.say('Byte', [
+      '¡Hola! Soy Byte, el asistente de Adrián.',
+      'Esta web es seria, lo prometo. Pero...',
+      'Abre la terminal con Ctrl+K y escribe "jugar". Hay una isla entera escondida ahí dentro.',
+    ]),
+  );
   document.querySelectorAll('[data-open-term]').forEach((b) => b.addEventListener('click', () => terminal.open()));
   initInteractions();
   await loader();
   heroIntro();
   ScrollTrigger.refresh();
 });
+
+// ───────────── easter egg: el mundo voxel ─────────────
+let worldEl = null;
+let world = null;
+async function openWorld(lenis, dialog) {
+  if (!worldEl) {
+    worldEl = document.createElement('div');
+    worldEl.className = 'world';
+    worldEl.innerHTML = `
+      <canvas></canvas>
+      <div class="world-top">
+        <span class="mono">isla.exe <span class="world-dim">— easter egg</span></span>
+        <button class="world-close mono">✕ salir</button>
+      </div>
+      <div class="world-nav">
+        <button class="world-prev mono" aria-label="Vista anterior">◀</button>
+        <span class="world-label mono">Haz clic en los personajes para hablar</span>
+        <button class="world-next mono" aria-label="Vista siguiente">▶</button>
+      </div>`;
+    document.body.appendChild(worldEl);
+    const { createScene } = await import('./scene.js');
+    world = createScene(worldEl.querySelector('canvas'), {
+      mobile,
+      reducedMotion,
+      flagCount: experience.length + education.length,
+      portalColors: projects.map((p) => p.accent || '#7c5cff'),
+    });
+    bindWorld(world, worldEl, dialog, { mobile });
+    let view = 0;
+    const go = (d) => {
+      view = (view + d + 6) % 6;
+      world.setProgress(view);
+    };
+    worldEl.querySelector('.world-prev').addEventListener('click', () => go(-1));
+    worldEl.querySelector('.world-next').addEventListener('click', () => go(1));
+    const close = () => {
+      worldEl.hidden = true;
+      world.setPaused(true);
+      scene?.setPaused(false);
+      dialog.close();
+      lenis?.start();
+    };
+    worldEl.querySelector('.world-close').addEventListener('click', close);
+    window.addEventListener('keydown', (e) => {
+      if (worldEl.hidden || dialog.isOpen()) return;
+      if (e.key === 'Escape') close();
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+    });
+  }
+  worldEl.hidden = false;
+  world?.setPaused(false);
+  scene?.setPaused(true);
+  lenis?.stop();
+}
