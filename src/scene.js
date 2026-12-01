@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 
 // ─────────────────────────────────────────────────────────────
 //  Mundo voxel: isla nocturna con un monitor-faro que escribe código
@@ -91,11 +97,13 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   renderer.setPixelRatio(dpr);
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMappingExposure = 1.35;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const FOG = new THREE.Color('#232650');
+  const FOG = new THREE.Color().setRGB(0.06, 0.065, 0.15); // mismo tono que el horizonte del cielo
   scene.fog = new THREE.FogExp2(FOG, mobile ? 0.011 : 0.0085);
 
   const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 600);
@@ -113,15 +121,15 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
         uniform vec3 uMoon; varying vec3 vDir;
         void main(){
           float y = clamp(vDir.y, -0.2, 1.0);
-          vec3 top = vec3(0.012, 0.016, 0.05);
-          vec3 mid = vec3(0.05, 0.075, 0.2);
-          vec3 hor = vec3(0.137, 0.149, 0.314);
+          vec3 top = vec3(0.004, 0.006, 0.02);
+          vec3 mid = vec3(0.02, 0.03, 0.09);
+          vec3 hor = vec3(0.06, 0.065, 0.15);
           vec3 col = mix(hor, mid, smoothstep(0.0, 0.18, y));
           col = mix(col, top, smoothstep(0.18, 0.75, y));
           float m = dot(normalize(vDir), uMoon);
-          col += vec3(0.85, 0.9, 1.0) * smoothstep(0.9993, 0.9996, m);
-          col += vec3(0.35, 0.42, 0.75) * pow(max(m, 0.0), 220.0) * 0.9;
-          col += vec3(0.2, 0.22, 0.45) * pow(max(m, 0.0), 12.0) * 0.25;
+          col += vec3(0.62, 0.66, 0.75) * smoothstep(0.9993, 0.9996, m);
+          col += vec3(0.25, 0.3, 0.55) * pow(max(m, 0.0), 220.0) * 0.5;
+          col += vec3(0.12, 0.13, 0.28) * pow(max(m, 0.0), 30.0) * 0.2;
           gl_FragColor = vec4(col, 1.0);
         }`,
     }),
@@ -145,9 +153,14 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   scene.add(stars);
 
   // ───────── luces ─────────
-  scene.add(new THREE.HemisphereLight(0x6f86d6, 0x2a2238, 2.3));
-  const moon = new THREE.DirectionalLight(0xaec0ff, 2.4);
+  scene.add(new THREE.HemisphereLight(0x6f86d6, 0x2a2238, 1.5));
+  const moon = new THREE.DirectionalLight(0xb4c4ff, 3.4);
   moon.position.copy(moonDir).multiplyScalar(80);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
+  Object.assign(moon.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 220 });
+  moon.shadow.bias = -0.0004;
+  moon.shadow.normalBias = 0.05;
   scene.add(moon);
 
   // ───────── terreno voxel ─────────
@@ -210,6 +223,18 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   for (const [k, h] of heights) {
     const [x, z] = k.split(',').map(Number);
     if (h < 2 || h > 8 || reserved(x, z) || Math.random() > 0.045) continue;
+    if (Math.random() < 0.35) {
+      // pino
+      const ph = 3 + Math.floor(Math.random() * 2);
+      for (let y = 1; y <= ph; y++) boxes.push({ x, y: h + y - 0.5, z, color: C.wood });
+      const pine = pick(['#1f5a3a', '#24653f', '#1c4f36']);
+      [[2, 0], [1, 1], [1, 2], [0, 3], [0, 4]].forEach(([rad, dy]) => {
+        for (let dx = -rad; dx <= rad; dx++)
+          for (let dz = -rad; dz <= rad; dz++)
+            if (Math.abs(dx) + Math.abs(dz) <= rad + (rad > 1 ? 1 : 0)) boxes.push({ x: x + dx, y: h + ph + dy - 0.5, z: z + dz, color: pine });
+      });
+      continue;
+    }
     const th = 2 + Math.floor(Math.random() * 2);
     for (let y = 1; y <= th; y++) boxes.push({ x, y: h + y - 0.5, z, color: C.wood });
     const leaf = pick(C.leaves);
@@ -323,7 +348,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   const tmpS = new THREE.Vector3();
   const tmpP = new THREE.Vector3();
   const quat = new THREE.Quaternion();
-  function instanced(list, material) {
+  function instanced(list, material, boost = 1) {
     const mesh = new THREE.InstancedMesh(box, material, list.length);
     list.forEach((b, i) => {
       const s = b.s || 1;
@@ -331,6 +356,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
       mesh.setMatrixAt(i, m4);
       col.set(b.color);
       if (!b.s) col.offsetHSL(0, 0, rnd(-0.025, 0.025));
+      if (boost !== 1) col.multiplyScalar(boost);
       mesh.setColorAt(i, col);
     });
     mesh.instanceMatrix.needsUpdate = true;
@@ -338,9 +364,36 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   }
   const world = new THREE.Group();
   scene.add(world);
-  world.add(instanced(boxes, new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 })));
-  world.add(instanced(glow, new THREE.MeshBasicMaterial({ toneMapped: false })));
-  const clouds = instanced(cloudBoxes, new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.55, emissive: 0x1a2040 }));
+  // material de bloque: textura pixelada procedural + bordes oscurecidos (AO falso)
+  const voxelMat = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0 });
+  voxelMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vVoxUv;\nvarying vec3 vVoxPos;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvVoxUv = uv;\nvVoxPos = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;',
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec2 vVoxUv;\nvarying vec3 vVoxPos;\nfloat vHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec2 cell = floor(vVoxUv * 8.0);
+        float nz = vHash(cell + vVoxPos.xz * 3.1 + vVoxPos.y * 7.7);
+        diffuseColor.rgb *= 0.86 + nz * 0.24;
+        float edge = min(min(vVoxUv.x, 1.0 - vVoxUv.x), min(vVoxUv.y, 1.0 - vVoxUv.y));
+        diffuseColor.rgb *= mix(0.6, 1.0, smoothstep(0.0, 0.08, edge));`,
+      );
+  };
+  const terrain = instanced(boxes, voxelMat);
+  terrain.castShadow = true;
+  terrain.receiveShadow = true;
+  world.add(terrain);
+  world.add(instanced(glow, new THREE.MeshBasicMaterial({ toneMapped: false }), 3.5));
+  const clouds = instanced(cloudBoxes, new THREE.MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.35, emissive: 0x0a0e22 }));
   scene.add(clouds);
 
   // ───────── monitor-faro ─────────
@@ -350,6 +403,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   monitor.position.set(T.x, towerTop + 1, T.z);
   monitor.rotation.y = monYaw;
   world.add(monitor);
+  const shadowAll = (o) => o.traverse((c) => c.isMesh && (c.castShadow = c.receiveShadow = true));
 
   const casingMat = new THREE.MeshStandardMaterial({ color: '#d6cdb5', roughness: 0.7 });
   const darkMat = new THREE.MeshStandardMaterial({ color: '#2a2833', roughness: 0.8 });
@@ -380,6 +434,8 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 5.6), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
   screen.position.set(0, 4.8, 2.72);
   monitor.add(screen);
+  screen.material.color.setScalar(1.5);
+  [stand, casing, back, bezel].forEach((m) => (m.castShadow = m.receiveShadow = true));
 
   const TOKENS = /(\/\/.*$|'[^']*'|\b(?:class|extends|constructor|super|this|if|new|return|const)\b|\b[A-Z_]{3,}\b|\b\d+\b)/g;
   const colorFor = (t) => {
@@ -488,7 +544,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
           float a = pow(vFres, 2.2) * pow(1.0 - vAlong, 1.4) * smoothstep(0.0, 0.04, vAlong);
           float dust = 0.85 + 0.15 * sin(vLocal.z * 0.8 - uTime * 2.0 + vLocal.x);
           vec3 c = mix(vec3(1.0, 0.95, 0.8), vec3(1.0, 0.72, 0.35), vAlong);
-          gl_FragColor = vec4(c * a * 1.25 * dust, 1.0);
+          gl_FragColor = vec4(c * a * 1.1 * dust, 1.0);
         }`,
     }),
   );
@@ -497,8 +553,44 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
 
   const spot = new THREE.SpotLight(0xffd59a, 4000, 140, 0.22, 0.6, 1.3);
   spot.position.copy(beam.position);
+  spot.castShadow = !mobile;
+  spot.shadow.mapSize.set(1024, 1024);
+  spot.shadow.bias = -0.0006;
+  spot.shadow.normalBias = 0.05;
   scene.add(spot);
   scene.add(spot.target);
+
+  // ───────── máscara de costa para la espuma ─────────
+  const OFF = R + 4;
+  const MS = 2 * OFF + 1;
+  let mask = new Float32Array(MS * MS);
+  for (const [k, h] of heights) {
+    if (h < 1) continue;
+    const [x, z] = k.split(',').map(Number);
+    mask[(z + OFF) * MS + (x + OFF)] = 1;
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    for (const horiz of [true, false]) {
+      const out = new Float32Array(MS * MS);
+      for (let j = 0; j < MS; j++)
+        for (let i = 0; i < MS; i++) {
+          let sum = 0, n = 0;
+          for (let d = -2; d <= 2; d++) {
+            const ii = horiz ? i + d : i, jj = horiz ? j : j + d;
+            if (ii < 0 || jj < 0 || ii >= MS || jj >= MS) continue;
+            sum += mask[jj * MS + ii];
+            n++;
+          }
+          out[j * MS + i] = sum / n;
+        }
+      mask = out;
+    }
+  }
+  const maskBytes = new Uint8Array(MS * MS);
+  for (let i = 0; i < mask.length; i++) maskBytes[i] = Math.min(255, mask[i] * 255);
+  const maskTex = new THREE.DataTexture(maskBytes, MS, MS, THREE.RedFormat, THREE.UnsignedByteType);
+  maskTex.magFilter = maskTex.minFilter = THREE.LinearFilter;
+  maskTex.needsUpdate = true;
 
   // ───────── agua ─────────
   const waterU = {
@@ -506,6 +598,9 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
     uBeam: { value: new THREE.Vector3(30, 0, 30) },
     uFog: { value: FOG },
     uMoon: { value: moonDir },
+    uMask: { value: maskTex },
+    uOff: { value: OFF },
+    uSize: { value: MS },
   };
   const water = new THREE.Mesh(
     new THREE.PlaneGeometry(1400, 1400, mobile ? 120 : 220, mobile ? 120 : 220),
@@ -523,6 +618,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
         }`,
       fragmentShader: `
         uniform float uTime; uniform vec3 uBeam; uniform vec3 uFog; uniform vec3 uMoon;
+        uniform sampler2D uMask; uniform float uOff; uniform float uSize;
         varying vec3 vW; varying float vH;
         float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         void main(){
@@ -532,11 +628,19 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
           vec3 col = mix(shallow, deep, smoothstep(20.0, 45.0, r));
           col += vec3(0.05, 0.08, 0.16) * smoothstep(0.0, 0.25, vH);
 
+          // aguas poco profundas y espuma en la orilla
+          float m = texture2D(uMask, (vW.xz + uOff + 0.5) / uSize).r;
+          col = mix(col, vec3(0.06, 0.32, 0.42), smoothstep(0.0, 0.45, m) * 0.7);
+          float band = sin(m * 26.0 - uTime * 1.6) * 0.5 + 0.5;
+          float foam = smoothstep(0.06, 0.25, m) * (1.0 - smoothstep(0.42, 0.55, m)) * smoothstep(0.55, 0.75, band);
+          col += vec3(0.75, 0.88, 1.0) * foam * 0.6;
+          col += vec3(0.85, 0.95, 1.0) * smoothstep(0.42, 0.52, m) * (1.0 - smoothstep(0.52, 0.6, m)) * 0.16;
+
           // charco de luz del faro
           float d = distance(vW.xz, uBeam.xz);
           float spotA = exp(-d * d / 260.0);
           float glit = step(0.86, hash(floor(vW.xz * 2.0) + floor(uTime * 6.0)));
-          col += vec3(1.0, 0.78, 0.42) * spotA * (0.55 + glit * 1.2);
+          col += vec3(1.0, 0.78, 0.42) * spotA * (0.5 + glit * 0.45);
 
           // reflejo de la luna
           vec3 V = normalize(cameraPosition - vW);
@@ -570,7 +674,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
           float r = length(p);
           float a = atan(p.y, p.x);
           float sw = sin(a * 4.0 + r * 30.0 - uTime * 3.0) * 0.5 + 0.5;
-          vec3 c = uColor * (0.6 + sw * 0.9) + vec3(1.0) * smoothstep(0.25, 0.0, r) * 0.5;
+          vec3 c = (uColor * (0.6 + sw * 0.9) + vec3(1.0) * smoothstep(0.25, 0.0, r) * 0.5) * 2.2;
           float alpha = smoothstep(0.62, 0.2, r) * 0.95;
           gl_FragColor = vec4(c, alpha);
         }`,
@@ -635,6 +739,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
     g.position.set(x, baseY, z);
     g.lookAt(T.x, baseY, T.z);
     g.scale.setScalar(rnd(0.9, 1.1));
+    shadowAll(g);
     world.add(g);
     npcs.push({ g, baseY, phase: rnd(0, 10), jumpT: -1, next: rnd(1, 8) });
   }
@@ -645,7 +750,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   world.add(fireGroup);
   const fireCubes = [];
   ['#ffef9a', '#ffb347', '#ff6a2b', '#ff3d2e'].forEach((c, i) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(3.2), toneMapped: false }));
     m.scale.setScalar(0.9 - i * 0.16);
     m.position.set(rnd(-0.15, 0.15), 0.35 + i * 0.35, rnd(-0.15, 0.15));
     fireGroup.add(m);
@@ -709,6 +814,29 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
     glyphs.push(s);
   }
 
+  // ───────── postprocesado ─────────
+  const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(dpr);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  composer.addPass(new RenderPass(scene, camera));
+  if (!mobile) {
+    const gtao = new GTAOPass(scene, camera, window.innerWidth, window.innerHeight);
+    gtao.updateGtaoMaterial({ radius: 1.6, distanceExponent: 1.4, thickness: 1.5, scale: 1.2, samples: 12 });
+    gtao.blendIntensity = 0.9;
+    // sprites, agua, haz y portales no deben generar oclusión
+    const noAO = [water, beam, clouds, ...glyphs, ...portalMeshes];
+    const baseOverride = gtao.overrideVisibility.bind(gtao);
+    gtao.overrideVisibility = () => {
+      baseOverride();
+      noAO.forEach((o) => (o.visible = false));
+    };
+    composer.addPass(gtao);
+  }
+  const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.7, 0.6, 0.95);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  if (!mobile) composer.addPass(new SMAAPass(window.innerWidth * dpr, window.innerHeight * dpr));
+
   // ───────── recorrido de cámara ─────────
   const v = (x, y, z) => new THREE.Vector3(x, y, z);
   const camPts = mobile
@@ -736,6 +864,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
     camera.fov = camera.aspect < 0.8 ? 58 : 42;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setSize(window.innerWidth, window.innerHeight);
   }
   resize();
   window.addEventListener('resize', resize);
@@ -853,7 +982,7 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
     clouds.position.x = ((t * 0.6) % 160) - 40;
     stars.rotation.y = t * 0.003;
 
-    renderer.render(scene, camera);
+    composer.render();
     requestAnimationFrame(tick);
   }
   drawScreen(0);
