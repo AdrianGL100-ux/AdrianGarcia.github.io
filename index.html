@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Adrián García — Desarrollador</title>
+    <meta name="description" content="Portfolio y currículum de Adrián García: desarrollo web, backend y videojuegos." />
+    <meta name="theme-color" content="#06060b" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="loader" aria-hidden="true">
+      <div class="loader-inner">
+        <span class="loader-count">0</span>
+        <div class="loader-bar"><i></i></div>
+      </div>
+    </div>
+
+    <canvas id="webgl" aria-hidden="true"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="cursor" aria-hidden="true"><span></span></div>
+
+    <header class="nav">
+      <a href="#top" class="nav-logo" data-magnetic>AG<span>.</span></a>
+      <nav class="nav-links">
+        <a href="#about">Sobre mí</a>
+        <a href="#experience">Trayectoria</a>
+        <a href="#projects">Proyectos</a>
+        <a href="#skills">Skills</a>
+        <a href="#contact" class="nav-cta" data-magnetic>Contacto</a>
+      </nav>
+      <div class="scroll-progress"><i></i></div>
+    </header>
+
+    <main id="app"></main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
