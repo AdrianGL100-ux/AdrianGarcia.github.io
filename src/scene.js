@@ -853,6 +853,9 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   let progress = 0;
   let progressTarget = 0;
   const intro = { t: reducedMotion ? 1 : 0 };
+  let focus = 0;
+  let focusTarget = 0;
+  const focusPos = new THREE.Vector3();
   const mouse = new THREE.Vector2();
   const mouseTarget = new THREE.Vector2();
   window.addEventListener('pointermove', (e) => {
@@ -892,6 +895,14 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
     camPos.x += mouse.x * 2.2;
     camPos.y += mouse.y * 1.2 + (1 - ie) * 40;
     camPos.z += (1 - ie) * 30;
+    // zoom a la pantalla cuando la terminal está abierta
+    focus += (focusTarget - focus) * k * 0.7;
+    if (focus > 0.001) {
+      const f = focus * focus * (3 - 2 * focus);
+      focusPos.copy(screenWorld).addScaledVector(lookDir, 7.5);
+      camPos.lerp(focusPos, f);
+      camTgt.lerp(screenWorld, f);
+    }
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
 
@@ -988,10 +999,55 @@ export function createScene(canvas, { mobile, reducedMotion, flagCount = 4, port
   drawScreen(0);
   requestAnimationFrame(tick);
 
+  // ───────── selección con el ratón: monitor y NPCs ─────────
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const monitorMeshes = [];
+  monitor.traverse((o) => o.isMesh && monitorMeshes.push(o));
+  const npcMeshes = [];
+  npcs.forEach((n, i) =>
+    n.g.traverse((o) => {
+      if (o.isMesh) {
+        o.userData.npc = i;
+        npcMeshes.push(o);
+      }
+    }),
+  );
+  const pickables = [terrain, ...monitorMeshes, ...npcMeshes];
+  const tmpV = new THREE.Vector3();
+
   return {
     setProgress(p) {
       progressTarget = p;
     },
+    pick(x, y) {
+      ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const hit = raycaster.intersectObjects(pickables, false)[0];
+      if (!hit || hit.object === terrain) return null;
+      if (hit.object.userData.npc !== undefined) return { type: 'npc', index: hit.object.userData.npc };
+      return { type: 'monitor' };
+    },
+    focusScreen(on) {
+      focusTarget = on ? 1 : 0;
+    },
+    talk(i) {
+      const n = npcs[i];
+      if (!n) return;
+      n.g.lookAt(camera.position.x, n.baseY, camera.position.z);
+      n.jumpT = 0;
+    },
+    npcScreenPos(i) {
+      const n = npcs[i];
+      if (!n) return null;
+      tmpV.copy(n.g.position);
+      tmpV.y += 2.3;
+      const dist = camera.position.distanceTo(tmpV);
+      tmpV.project(camera);
+      const visible = tmpV.z < 1 && Math.abs(tmpV.x) < 0.92 && Math.abs(tmpV.y) < 0.85 && dist < 70;
+      return { x: ((tmpV.x + 1) / 2) * window.innerWidth, y: ((1 - tmpV.y) / 2) * window.innerHeight, visible };
+    },
+    npcCount: npcs.length,
     cheer() {
       cheerT = 1.5;
     },

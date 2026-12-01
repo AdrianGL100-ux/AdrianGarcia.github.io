@@ -2,6 +2,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { createScene } from './scene.js';
+import { initTerminal, initDialogs } from './interactive.js';
 import { profile, experience, education, projects, skills, languages } from './data.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -64,6 +65,7 @@ function render() {
       <span>${esc(profile.location)}</span>
       <span class="local-time"></span>
     </div>
+    <button class="world-hint mono" data-open-term><span>&gt;_</span> Haz clic en el monitor o en los personajes · <kbd>Ctrl</kbd>+<kbd>K</kbd> abre la terminal</button>
     <div class="scroll-hint mono" aria-hidden="true"><i></i>scroll</div>
   </section>
 
@@ -245,7 +247,7 @@ function initScroll(scene) {
     });
   });
 
-  if (reducedMotion) return;
+  if (reducedMotion) return lenis;
 
   // texto que aparece palabra a palabra
   gsap.utils.toArray('.split').forEach((el) => {
@@ -332,6 +334,7 @@ function initScroll(scene) {
     stagger: 0.04,
     scrollTrigger: { trigger: '.contact-title', start: 'top 85%' },
   });
+  return lenis;
 }
 
 function heroIntro() {
@@ -458,7 +461,10 @@ try {
 }
 
 document.fonts.ready.then(async () => {
-  initScroll(scene);
+  const lenis = initScroll(scene);
+  const terminal = initTerminal({ scene, lenis });
+  initDialogs({ scene, terminal, mobile });
+  document.querySelectorAll('[data-open-term]').forEach((b) => b.addEventListener('click', () => terminal.open()));
   initInteractions();
   await loader();
   heroIntro();

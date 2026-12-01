@@ -108,3 +108,22 @@ export const languages = [
   { name: 'Inglés', level: '[TODO] B2' },
   { name: 'Japonés', level: 'En aprendizaje' },
 ];
+
+// ─────────────────────────────────────────────────────────────
+//  DIÁLOGOS DE LOS NPCs de la isla (clic en un personaje).
+//  Cada entrada es una conversación: una lista de frases.
+// ─────────────────────────────────────────────────────────────
+export const npcNames = ['Pixel', 'Byte', 'Lumen', 'Debug', 'Nova', 'Kernel', 'Sprite', 'Glitch', 'Root', 'Patch', 'Cache', 'Vertex'];
+
+export const npcDialogues = [
+  ['¡Eh, viajero! Esta isla la programó Adrián bloque a bloque.', 'Haz clic en el monitor gigante y se abre su terminal. Prueba a escribir help.'],
+  ['Dicen que Adrián hizo un JRPG entero para su TFG...', 'Se llama Veridia. Lo tienes en uno de los portales del mar.'],
+  ['Yo antes era un bug.', 'Adrián me arregló y ahora vivo aquí. No se lo cuentes a nadie.'],
+  ['¿Buscas a alguien para tu equipo?', 'Baja hasta la hoguera del final y mándale un mensaje.'],
+  ['Habla español, inglés... y está aprendiendo japonés.', 'がんばって！'],
+  ['C#, Python, JavaScript, PHP, SQL...', 'Y cuando se aburre, abre Unity o Godot y se hace un juego.'],
+  ['¿Ves las banderas del camino?', 'Cada una es un checkpoint de su trayectoria. Sube por la página para verlas.'],
+  ['Shhh... estoy esperando a que compile.', '...', 'Vale, ya compiló. ¿Qué querías?'],
+  ['El monitor nunca se apaga.', 'Adrián dice que es un faro: guía a los proyectos perdidos hasta la isla.'],
+  ['Si escribes "sudo" en la terminal...', 'Bueno, tú pruébalo.'],
+];

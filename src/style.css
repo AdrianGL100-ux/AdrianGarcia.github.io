@@ -906,3 +906,308 @@ main {
     background: linear-gradient(0deg, rgba(6, 6, 14, 0.85) 0%, rgba(6, 6, 14, 0.3) 55%, rgba(6, 6, 14, 0.5) 100%);
   }
 }
+
+/* ───────── pista de interacción ───────── */
+.world-hint {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(10, 10, 24, 0.55);
+  backdrop-filter: blur(8px);
+  color: var(--muted);
+  font-size: 0.66rem;
+  cursor: pointer;
+  transition: color 0.3s, border-color 0.3s;
+}
+.world-hint span {
+  color: #7cf3ff;
+}
+.world-hint:hover {
+  color: var(--fg);
+  border-color: #7cf3ff;
+}
+kbd {
+  font-family: var(--mono);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+}
+.nav-term {
+  font: 600 0.85rem var(--mono);
+  color: #7cf3ff;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 12px;
+  margin-left: 8px;
+  cursor: pointer;
+}
+.nav-term:hover {
+  border-color: #7cf3ff;
+}
+body.can-pick,
+body.can-pick * {
+  cursor: pointer !important;
+}
+.pick-tip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  pointer-events: none;
+  font: 500 0.72rem var(--mono);
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(8, 10, 24, 0.85);
+  border: 1px solid #7cf3ff;
+  color: #7cf3ff;
+  white-space: nowrap;
+}
+
+/* ───────── terminal CRT ───────── */
+.term {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(3, 4, 12, 0.35);
+}
+.term-frame {
+  position: relative;
+  width: min(920px, 100%);
+  height: min(620px, 82vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(4, 8, 22, 0.94);
+  border: 1px solid rgba(124, 243, 255, 0.35);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 60px rgba(124, 243, 255, 0.18), 0 30px 80px rgba(0, 0, 0, 0.6);
+  transform: scaleY(0.005) scaleX(0.6);
+  opacity: 0;
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.2s;
+}
+.term.on .term-frame {
+  transform: none;
+  opacity: 1;
+}
+.term-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45));
+  mix-blend-mode: multiply;
+}
+.term-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(18, 26, 58, 0.9);
+  font: 500 0.78rem var(--mono);
+  color: #8a93c0;
+}
+.term-dots {
+  display: flex;
+  gap: 6px;
+}
+.term-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.term-dots i:nth-child(2) {
+  background: #febc2e;
+}
+.term-dots i:nth-child(3) {
+  background: #28c840;
+}
+.term-title {
+  flex: 1;
+  text-align: center;
+}
+.term-close {
+  background: none;
+  border: 0;
+  color: #8a93c0;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.term-close:hover {
+  color: #fff;
+}
+.term-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px 22px;
+  font-family: 'VT323', var(--mono);
+  font-size: clamp(17px, 2.1vw, 22px);
+  line-height: 1.22;
+  color: #c8ffe0;
+  text-shadow: 0 0 6px rgba(124, 255, 190, 0.45);
+  scrollbar-width: thin;
+  scrollbar-color: #2a3a6a transparent;
+}
+.tl {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tl b {
+  color: #ffffff;
+  font-weight: normal;
+}
+.t-acc,
+.term-prompt {
+  color: #7cf3ff;
+}
+.t-dir {
+  color: #b79bff;
+}
+.t-art {
+  color: #b79bff;
+  white-space: pre;
+}
+.t-err {
+  color: #ff7a8a;
+}
+.t-ok {
+  color: #a3e67a;
+}
+.t-dim {
+  color: #6b78a8;
+}
+.t-cmd {
+  margin-top: 6px;
+}
+.term-line {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin-top: 6px;
+}
+.term-input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: #fff;
+  font: inherit;
+  text-shadow: inherit;
+  caret-color: #7cf3ff;
+}
+
+/* ───────── diálogo RPG ───────── */
+.dialog {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 70;
+  width: min(720px, calc(100% - 32px));
+  padding: 22px 26px 26px;
+  background: #0b0d22;
+  color: #f4f1ff;
+  font-family: 'Pixelify Sans', var(--mono);
+  font-size: clamp(16px, 1.6vw, 20px);
+  line-height: 1.4;
+  cursor: pointer;
+  image-rendering: pixelated;
+  box-shadow:
+    0 0 0 4px #f4f1ff,
+    0 0 0 8px #3b2f7a,
+    8px 8px 0 8px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, 30px);
+  opacity: 0;
+  transition: transform 0.25s steps(4), opacity 0.2s steps(3);
+}
+.dialog.on {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+.dialog-name {
+  position: absolute;
+  top: -20px;
+  left: 18px;
+  padding: 4px 12px;
+  background: #7c5cff;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85em;
+  box-shadow: 0 0 0 4px #f4f1ff;
+}
+.dialog-text {
+  min-height: 2.8em;
+  margin: 4px 0 0;
+  max-width: none;
+  text-shadow: none;
+  color: #f4f1ff;
+}
+.dialog-next {
+  position: absolute;
+  right: 18px;
+  bottom: 8px;
+  color: #ffd166;
+  font-size: 0.8em;
+  opacity: 0;
+}
+.dialog.ready .dialog-next {
+  opacity: 1;
+  animation: bob 0.7s steps(2) infinite;
+}
+@keyframes bob {
+  50% { transform: translateY(4px); }
+}
+.npc-bubble {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: 30px;
+  height: 34px;
+  border: 0;
+  background: #ffd166;
+  color: #1a1030;
+  font: 700 18px 'Pixelify Sans', var(--mono);
+  cursor: pointer;
+  box-shadow: 0 0 0 3px #1a1030, 0 0 18px rgba(255, 209, 102, 0.7);
+  animation: bubblePop 0.9s steps(2) infinite;
+}
+.npc-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #ffd166;
+}
+@keyframes bubblePop {
+  50% { margin-top: -4px; }
+}
+.term-open .npc-bubble,
+.term-open .pick-tip {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .world-hint {
+    display: none;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
