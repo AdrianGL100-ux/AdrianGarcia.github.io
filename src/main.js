@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { createGraph } from './scene-graph.js';
+import { createParticles } from './scene-particles.js';
 import { initTerminal, createDialog, bindWorld } from './interactive.js';
 import { profile, experience, education, projects, skills, languages } from './data.js';
 
@@ -445,7 +445,7 @@ function loader() {
 
 // tooltip al pasar el ratón por un nodo del diagrama
 function initNodeHover() {
-  if (!scene || mobile) return;
+  if (!scene?.hover || mobile) return;
   const tip = document.createElement('div');
   tip.className = 'node-tip';
   tip.hidden = true;
@@ -472,7 +472,7 @@ clock();
 
 let scene = null;
 try {
-  scene = createGraph(document.getElementById('webgl'), { mobile, reducedMotion });
+  scene = createParticles(document.getElementById('webgl'), { mobile, reducedMotion });
 } catch (err) {
   console.warn('WebGL no disponible, se muestra sin escena 3D', err);
   document.body.classList.add('no-webgl');
